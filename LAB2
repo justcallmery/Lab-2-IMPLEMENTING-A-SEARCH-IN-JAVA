@@ -1,0 +1,135 @@
+package myPackage;
+
+import java.util.*;
+
+public class Main {
+
+    static int[][] grid = {
+        {0, 0, 0, 0, 0},
+        {0, 0, 1, 0, 0},
+        {0, 0, 1, 0, 0},
+        {0, 1, 0, 0, 0},
+        {0, 0, 0, 0, 0}
+    };
+    static int ROWS = 5, COLS = 5;
+
+    static class Node implements Comparable<Node> {
+        int x, y;
+        double gCost = Double.MAX_VALUE; // cost from start
+        double hCost = 0; // heuristic cost to goal
+        Node parent = null;
+
+        Node(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        double fCost() {
+            return gCost + hCost;
+        }
+
+        @Override
+        public int compareTo(Node other) {
+            return Double.compare(this.fCost(), other.fCost());
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Node)) return false;
+            Node node = (Node) o;
+            return x == node.x && y == node.y;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, y);
+        }
+    }
+
+    static List<Node> findPath(Node start, Node goal) {
+        PriorityQueue<Node> openSet = new PriorityQueue<>();
+        Map<Node, Node> openSetMap = new HashMap<>(); // to track nodes in the openSet
+        Set<Node> closedSet = new HashSet<>();
+        start.gCost = 0;
+        start.hCost = Math.abs(start.x - goal.x) + Math.abs(start.y - goal.y);
+        openSet.add(start);
+        openSetMap.put(start, start);
+
+        while (!openSet.isEmpty()) {
+            Node current = openSet.poll();
+            openSetMap.remove(current);
+
+            if (current.equals(goal)) {
+                List<Node> path = new ArrayList<>();
+                while (current != null) {
+                    path.add(current);
+                    current = current.parent;
+                }
+                Collections.reverse(path);
+                return path;
+            }
+
+            closedSet.add(current);
+
+            for (int[] dir : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int nx = current.x + dir[0], ny = current.y + dir[1];
+
+                if (nx >= 0 && nx < ROWS && ny >= 0 && ny < COLS && grid[nx][ny] == 0) {
+                    Node neighbor = new Node(nx, ny);
+
+                    if (closedSet.contains(neighbor))
+                        continue;
+
+                    double tentativeG = current.gCost + 1;
+
+                    if (!openSetMap.containsKey(neighbor)) {
+                        neighbor.gCost = tentativeG;
+                        neighbor.hCost = Math.abs(nx - goal.x) + Math.abs(ny - goal.y);
+                        neighbor.parent = current;
+                        openSet.add(neighbor);
+                        openSetMap.put(neighbor, neighbor);
+                    } else {
+                        Node existingNeighbor = openSetMap.get(neighbor);
+                        if (tentativeG < existingNeighbor.gCost) {
+                            // Update costs and parent
+                            existingNeighbor.gCost = tentativeG;
+                            existingNeighbor.parent = current;
+                            // Must remove and re-add to update PriorityQueue order
+                            openSet.remove(existingNeighbor);
+                            openSet.add(existingNeighbor);
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // Print 5x5 grid
+    public static void grid() {
+        for (int i = 0; i < ROWS; i++) {
+            for (int j = 0; j < COLS; j++) {
+                System.out.print(grid[i][j] + " ");
+            }
+            System.out.println();
+        }
+    }
+
+    public static void main(String[] args) {
+        Node start = new Node(0, 0);
+        Node goal = new Node(4, 4);
+        List<Node> path = findPath(start, goal);
+
+        grid();
+
+        if (path != null) {
+            System.out.println("Path found:");
+            for (Node n : path) {
+                System.out.println("(" + n.x + ", " + n.y + ")");
+            }
+        } else {
+            System.out.println("No path found");
+        }
+    }
+}
